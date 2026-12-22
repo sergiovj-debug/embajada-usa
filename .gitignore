@@ -1,0 +1,34 @@
+# macOS AppleDouble & Finder metadata
+._*
+.DS_Store
+
+# Environment files
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+frontend/.env
+frontend/.env.*
+!frontend/.env.example
+
+# Dependencies
+backend/vendor/
+backend/node_modules/
+frontend/node_modules/
+
+# Build outputs & caches
+frontend/dist/
+frontend/tsconfig.tsbuildinfo
+backend/public/build/
+backend/public/hot
+backend/public/storage
+backend/storage/*.key
+backend/storage/logs/*.log
+backend/storage/framework/cache/*
+backend/storage/framework/sessions/*
+backend/storage/framework/views/*
+backend/storage/framework/testing/*
+backend/database/database.sqlite
+backend/.phpunit.result.cache

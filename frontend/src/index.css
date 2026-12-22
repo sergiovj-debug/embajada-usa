@@ -1,0 +1,106 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@layer base {
+  :root {
+    --font-display: "Playfair Display", Georgia, serif;
+    --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: "JetBrains Mono", ui-monospace, monospace;
+    --diplomatic-navy: #061024;
+    --diplomatic-blue: #0d2149;
+    --diplomatic-gold: #c9a227;
+    --diplomatic-gold-light: #e5c65c;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    font-family: var(--font-sans);
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
+  }
+
+  .font-mono-code {
+    font-family: var(--font-mono);
+  }
+}
+
+/* Diplomatic glassmorphism utilities */
+.glass-dark {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.085) 0%, rgba(255, 255, 255, 0.03) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.glass-dark-strong {
+  background: linear-gradient(145deg, rgba(11, 27, 59, 0.86) 0%, rgba(6, 16, 36, 0.92) 100%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1px solid rgba(201, 162, 39, 0.25);
+}
+
+.glass-light {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  box-shadow: 0 20px 50px -24px rgba(6, 16, 36, 0.14);
+}
+
+.ambient-mesh {
+  background-color: #061024;
+  background-image:
+    radial-gradient(at 14% 18%, rgba(201, 162, 39, 0.18) 0px, transparent 48%),
+    radial-gradient(at 84% 12%, rgba(29, 78, 216, 0.28) 0px, transparent 46%),
+    radial-gradient(at 52% 88%, rgba(16, 185, 129, 0.12) 0px, transparent 52%),
+    radial-gradient(at 88% 72%, rgba(190, 18, 60, 0.12) 0px, transparent 45%);
+}
+
+.gold-shimmer {
+  background: linear-gradient(110deg, #b88e14 0%, #e7c966 45%, #c9a227 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.subtle-grid {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  background-size: 48px 48px;
+}
+
+/* TipTap editor styling */
+.ProseMirror {
+  min-height: 160px;
+  outline: none;
+  padding: 0.85rem 1rem;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #94a3b8;
+  pointer-events: none;
+  height: 0;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: white !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

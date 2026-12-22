@@ -1,0 +1,12 @@
+.git
+._*
+**/*._*
+.DS_Store
+backend/vendor
+backend/node_modules
+backend/.env
+backend/storage/logs/*
+backend/database/database.sqlite
+frontend/node_modules
+frontend/dist
+frontend/.env
