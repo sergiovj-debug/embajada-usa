@@ -241,7 +241,6 @@ class AppointmentController extends Controller
                     ->whereDate('appointment_date', $date->toDateString())
                     ->where('start_time', $startTime)
                     ->whereIn('status', ['confirmed', 'checked_in'])
-                    ->lockForUpdate()
                     ->count();
 
                 if ($booked >= $schedule->capacity_per_slot) {
@@ -381,7 +380,6 @@ class AppointmentController extends Controller
                     ->whereDate('appointment_date', $date->toDateString())
                     ->where('start_time', $startTime)
                     ->whereIn('status', ['confirmed', 'checked_in'])
-                    ->lockForUpdate()
                     ->count();
 
                 if ($booked >= $schedule->capacity_per_slot) {
