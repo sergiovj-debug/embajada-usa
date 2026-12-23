@@ -455,7 +455,7 @@ export const ConsularRegistrationPage: React.FC = () => {
               </div>
               <div className="p-3 bg-white rounded-2xl border border-slate-200 shadow-sm">
                 <QRCodeSVG
-                  value={`RCU:${activeSummary.registration_code}|VE-US-DC|${activeSummary.registered_at}`}
+                  value={`${window.location.origin}/verificar/${activeSummary.registration_code}`}
                   size={104}
                 />
               </div>

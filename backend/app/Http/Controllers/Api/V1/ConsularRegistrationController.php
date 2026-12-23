@@ -261,7 +261,7 @@ class ConsularRegistrationController extends Controller
             $photoDataUri = 'data:' . $mime . ';base64,' . base64_encode($content);
         }
 
-        $qrPayload = "RCU:{$registration->registration_code}|VE-US-DC|{$registration->registered_at?->toDateString()}";
+        $qrPayload = rtrim((string) config('app.url'), '/') . "/verificar/{$registration->registration_code}";
         $qrOptions = new QROptions([
             'outputInterface' => \chillerlan\QRCode\Output\QRGdImagePNG::class,
             'outputBase64' => true,

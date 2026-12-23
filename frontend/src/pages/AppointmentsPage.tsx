@@ -225,7 +225,7 @@ export const AppointmentsPage: React.FC = () => {
           </p>
         </div>
         <div className="bg-white p-3 rounded-2xl shadow-lg self-start sm:self-center">
-          <QRCodeSVG value={`CITA:${appt.confirmation_code}|${appt.appointment_date}|${appt.start_time}`} size={96} />
+          <QRCodeSVG value={`${window.location.origin}/verificar/${appt.confirmation_code}`} size={96} />
         </div>
       </div>
 

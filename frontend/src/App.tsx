@@ -13,6 +13,7 @@ import { ConsularRegistrationPage } from './pages/ConsularRegistrationPage';
 import { AppointmentsPage } from './pages/AppointmentsPage';
 import { CitizenAccountPage } from './pages/CitizenAccountPage';
 import { CivilRegistryFormPage } from './pages/CivilRegistryFormPage';
+import { VerifyDocumentPage } from './pages/VerifyDocumentPage';
 import { HelpCenterPage } from './pages/HelpCenterPage';
 import { CommunityUsaPage } from './pages/CommunityUsaPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
@@ -41,6 +42,8 @@ export function App() {
                   <Route path="/citas" element={<AppointmentsPage />} />
                   <Route path="/mi-cuenta" element={<CitizenAccountPage />} />
                   <Route path="/tramites-civiles/:type" element={<CivilRegistryFormPage />} />
+                  <Route path="/verificar" element={<VerifyDocumentPage />} />
+                  <Route path="/verificar/:code" element={<VerifyDocumentPage />} />
                   <Route path="/ayuda" element={<HelpCenterPage />} />
                   <Route path="/comunidad-usa" element={<CommunityUsaPage />} />
                 </Route>

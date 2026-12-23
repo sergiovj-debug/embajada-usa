@@ -176,7 +176,7 @@ export const CitizenAccountPage: React.FC = () => {
                 </div>
                 <div className="bg-white p-3 rounded-2xl border border-slate-200 self-start sm:self-center">
                   <QRCodeSVG
-                    value={`RCU:${registration.registration_code}|VE-US-DC|${registration.registered_at}`}
+                    value={`${window.location.origin}/verificar/${registration.registration_code}`}
                     size={96}
                   />
                 </div>

@@ -85,7 +85,7 @@ class CivilRegistryController extends Controller
             return response()->json(['message' => 'Token de verificación inválido.'], 403);
         }
 
-        $qrPayload = "CIVIL:{$app->application_code}|{$app->type}|VE-US-DC|{$app->submitted_at?->toDateString()}";
+        $qrPayload = rtrim((string) config('app.url'), '/') . "/verificar/{$app->application_code}";
         $qrOptions = new QROptions([
             'outputInterface' => \chillerlan\QRCode\Output\QRGdImagePNG::class,
             'outputBase64' => true,

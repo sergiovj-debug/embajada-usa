@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\CitizenAuthController;
 use App\Http\Controllers\Api\V1\CivilRegistryController;
 use App\Http\Controllers\Api\V1\ConsularRegistrationController;
 use App\Http\Controllers\Api\V1\PublicCatalogController;
+use App\Http\Controllers\Api\V1\VerificationController;
 use App\Http\Middleware\EnsureAdminRole;
 use App\Http\Middleware\EnsureVerifiedCitizen;
 use Illuminate\Support\Facades\Route;
@@ -48,6 +49,7 @@ Route::prefix('v1')->group(function () {
     });
 
     // Public read/verification endpoints
+    Route::get('/verify/{code}', [VerificationController::class, 'show']);
     Route::get('/consular-registrations/verify/{code}', [ConsularRegistrationController::class, 'verify']);
     Route::get('/consular-registrations/{code}/pdf', [ConsularRegistrationController::class, 'pdf']);
     Route::get('/civil-registry/{code}/pdf', [CivilRegistryController::class, 'pdf']);

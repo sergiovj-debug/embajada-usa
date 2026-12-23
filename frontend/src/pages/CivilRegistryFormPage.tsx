@@ -231,7 +231,7 @@ export const CivilRegistryFormPage: React.FC = () => {
                   </div>
                   <div className="p-3 bg-white rounded-2xl border border-slate-200">
                     <QRCodeSVG
-                      value={`CIVIL:${submitted.application_code}|${submitted.type}|VE-US-DC`}
+                      value={`${window.location.origin}/verificar/${submitted.application_code}`}
                       size={96}
                     />
                   </div>
