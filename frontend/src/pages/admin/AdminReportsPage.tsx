@@ -44,8 +44,10 @@ interface IntelligencePayload {
   filter_options: {
     us_regions: string[];
     us_states: string[];
+    us_counties: string[];
     us_cities: string[];
     ve_states: string[];
+    ve_cities: string[];
   };
   kpis: {
     total: number;
@@ -71,6 +73,7 @@ interface IntelligencePayload {
   storytelling: StorytellingCard[];
   charts: {
     by_us_state: ChartItem[];
+    by_us_county: ChartItem[];
     by_us_city: ChartItem[];
     by_us_region: ChartItem[];
     by_migratory_status: ChartItem[];
@@ -102,8 +105,10 @@ interface IntelligencePayload {
 const INITIAL_FILTERS = {
   us_region: '',
   us_state: '',
+  us_county: '',
   us_city: '',
   ve_state: '',
+  ve_city: '',
   migratory_status: '',
   passport_health: '',
   status: '',
@@ -192,9 +197,17 @@ export const AdminReportsPage: React.FC = () => {
   const setFilter = (key: keyof typeof INITIAL_FILTERS, value: string) => {
     setFilters((prev) => {
       const next = { ...prev, [key]: value };
-      // Reset city when US state changes so cascading filter stays valid
-      if (key === 'us_state') {
+      if (key === 'us_region') {
+        next.us_state = '';
+        next.us_county = '';
         next.us_city = '';
+      } else if (key === 'us_state') {
+        next.us_county = '';
+        next.us_city = '';
+      } else if (key === 'us_county') {
+        next.us_city = '';
+      } else if (key === 've_state') {
+        next.ve_city = '';
       }
       return next;
     });
@@ -305,7 +318,23 @@ export const AdminReportsPage: React.FC = () => {
 
           <div>
             <label className="block text-[11px] font-semibold text-slate-500 mb-1">
-              Ciudad / Condado EE. UU. {filters.us_state ? `(${filters.us_state})` : ''}
+              Condado (County) EE. UU. {filters.us_state ? `(${filters.us_state})` : ''}
+            </label>
+            <select
+              value={filters.us_county}
+              onChange={(e) => setFilter('us_county', e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium bg-white"
+            >
+              <option value="">Todos los condados</option>
+              {data?.filter_options.us_counties.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              Ciudad EE. UU. {filters.us_county || filters.us_state ? `(${filters.us_county || filters.us_state})` : ''}
             </label>
             <select
               value={filters.us_city}
@@ -329,6 +358,22 @@ export const AdminReportsPage: React.FC = () => {
               <option value="">Todos los estados VE</option>
               {data?.filter_options.ve_states.map((s) => (
                 <option key={s} value={s}>{s}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-[11px] font-semibold text-slate-500 mb-1">
+              Ciudad de origen (Venezuela) {filters.ve_state ? `(${filters.ve_state})` : ''}
+            </label>
+            <select
+              value={filters.ve_city}
+              onChange={(e) => setFilter('ve_city', e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium bg-white"
+            >
+              <option value="">Todas las ciudades VE</option>
+              {data?.filter_options.ve_cities.map((c) => (
+                <option key={c} value={c}>{c}</option>
               ))}
             </select>
           </div>
@@ -480,16 +525,16 @@ export const AdminReportsPage: React.FC = () => {
             </div>
           </section>
 
-          {/* TERRITORIAL CONCENTRATION: US STATES & CITIES */}
-          <div className="grid lg:grid-cols-2 gap-6">
+          {/* TERRITORIAL CONCENTRATION: US STATES, COUNTIES & CITIES */}
+          <div className="grid lg:grid-cols-3 gap-6">
             <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
                   <MapPin className="h-4 w-4 text-[#C9A227]" />
-                  Concentración por Estado de EE. UU. (Planificación Consulado Móvil)
+                  Por Estado de EE. UU.
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Haga clic en un estado para filtrar automáticamente sus ciudades y datos.
+                  Clic para filtrar condados y ciudades.
                 </p>
               </div>
               <HorizontalBarList
@@ -503,11 +548,36 @@ export const AdminReportsPage: React.FC = () => {
             <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
-                  <MapPin className="h-4 w-4 text-sky-600" />
-                  Desglose por Ciudad / Área Metropolitana
+                  <MapPin className="h-4 w-4 text-amber-600" />
+                  Por Condado (County) EE. UU.
                 </h3>
                 <p className="text-xs text-slate-500 mt-0.5">
-                  Haga clic en una ciudad para enfocar el reporte a nivel local.
+                  Nivel equivalente a municipio en EE. UU.
+                </p>
+              </div>
+              <HorizontalBarList
+                items={data.charts.by_us_county}
+                barColor="bg-amber-600"
+                showAlertBadge
+                onSelect={(item) => {
+                  setFilters((p) => ({
+                    ...p,
+                    us_state: item.state || p.us_state,
+                    us_county: (item as any).county || '',
+                    us_city: '',
+                  }));
+                }}
+              />
+            </div>
+
+            <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-sm space-y-4">
+              <div>
+                <h3 className="text-base font-bold text-slate-900 flex items-center gap-2">
+                  <MapPin className="h-4 w-4 text-sky-600" />
+                  Por Ciudad EE. UU.
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Clic para enfocar a nivel de ciudad.
                 </p>
               </div>
               <HorizontalBarList
@@ -515,7 +585,6 @@ export const AdminReportsPage: React.FC = () => {
                 barColor="bg-sky-700"
                 showAlertBadge
                 onSelect={(item) => {
-                  if (item.state) setFilter('us_state', item.state);
                   if (item.city) setFilters((p) => ({ ...p, us_state: item.state || p.us_state, us_city: item.city || '' }));
                 }}
               />

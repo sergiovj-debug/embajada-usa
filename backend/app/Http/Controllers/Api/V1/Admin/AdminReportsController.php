@@ -4,6 +4,11 @@ namespace App\Http\Controllers\Api\V1\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ConsularRegistration;
+use App\Models\UsCity;
+use App\Models\UsCounty;
+use App\Models\UsState;
+use App\Models\VeCity;
+use App\Models\VeState;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -21,20 +26,55 @@ class AdminReportsController extends Controller
 
     public function consularIntelligence(Request $request): JsonResponse
     {
-        // Build filter options from full dataset (cascading cities by selected state)
-        $allQuery = ConsularRegistration::query();
-        $usRegions = (clone $allQuery)->whereNotNull('us_region')->where('us_region', '!=', '')
-            ->distinct()->orderBy('us_region')->pluck('us_region')->values();
-        $usStates = (clone $allQuery)->whereNotNull('us_state')->where('us_state', '!=', '')
-            ->distinct()->orderBy('us_state')->pluck('us_state')->values();
-        $veStates = (clone $allQuery)->whereNotNull('ve_state')->where('ve_state', '!=', '')
-            ->distinct()->orderBy('ve_state')->pluck('ve_state')->values();
+        // Build cascading filter options from normalized PostgreSQL geo catalog tables
+        $usRegions = UsState::query()->distinct()->orderBy('region')->pluck('region')->values();
 
-        $cityOptionsQuery = (clone $allQuery)->whereNotNull('us_city')->where('us_city', '!=', '');
-        if ($selectedState = $request->string('us_state')->trim()->value()) {
-            $cityOptionsQuery->where('us_state', $selectedState);
+        $usStatesQuery = UsState::query()->orderBy('name');
+        if ($selectedRegion = $request->string('us_region')->trim()->value()) {
+            $usStatesQuery->where('region', $selectedRegion);
         }
-        $usCities = $cityOptionsQuery->distinct()->orderBy('us_city')->pluck('us_city')->values();
+        $usStates = $usStatesQuery->pluck('name')->values();
+
+        $selectedUsState = $request->string('us_state')->trim()->value();
+        $selectedUsStateModel = $selectedUsState
+            ? UsState::where('name', $selectedUsState)->first()
+            : null;
+
+        $usCountiesQuery = UsCounty::query()->orderBy('name');
+        if ($selectedUsStateModel) {
+            $usCountiesQuery->where('us_state_id', $selectedUsStateModel->id);
+        } elseif ($selectedRegion) {
+            $stateIds = UsState::where('region', $selectedRegion)->pluck('id');
+            $usCountiesQuery->whereIn('us_state_id', $stateIds);
+        }
+        $usCounties = $usCountiesQuery->pluck('name')->unique()->values();
+
+        $selectedUsCounty = $request->string('us_county')->trim()->value();
+        $usCitiesQuery = UsCity::query()->orderBy('name');
+        if ($selectedUsStateModel) {
+            $usCitiesQuery->where('us_state_id', $selectedUsStateModel->id);
+        } elseif ($selectedRegion) {
+            $stateIds = UsState::where('region', $selectedRegion)->pluck('id');
+            $usCitiesQuery->whereIn('us_state_id', $stateIds);
+        }
+        if ($selectedUsCounty) {
+            $countyIds = UsCounty::where('name', $selectedUsCounty)
+                ->when($selectedUsStateModel, fn ($q) => $q->where('us_state_id', $selectedUsStateModel->id))
+                ->pluck('id');
+            $usCitiesQuery->whereIn('us_county_id', $countyIds);
+        }
+        $usCities = $usCitiesQuery->pluck('name')->unique()->values();
+
+        $veStates = VeState::query()->orderBy('name')->pluck('name')->values();
+        $selectedVeState = $request->string('ve_state')->trim()->value();
+        $veCitiesQuery = VeCity::query()->orderBy('name');
+        if ($selectedVeState) {
+            $veStateModel = VeState::where('name', $selectedVeState)->first();
+            if ($veStateModel) {
+                $veCitiesQuery->where('ve_state_id', $veStateModel->id);
+            }
+        }
+        $veCities = $veCitiesQuery->pluck('name')->unique()->values();
 
         // Filtered collection
         $records = $this->applyFilters(ConsularRegistration::query(), $request)
@@ -64,6 +104,7 @@ class AdminReportsController extends Controller
         $yearsInUsSamples = 0;
 
         $stateBuckets = [];
+        $countyBuckets = [];
         $cityBuckets = [];
         $regionBuckets = [];
         $migratoryBuckets = [];
@@ -156,6 +197,23 @@ class AdminReportsController extends Controller
                 $stateBuckets[$st]['passport_alert']++;
             }
 
+            // Geography: US County + State
+            $county = trim((string) $r->us_county) ?: 'Sin condado especificado';
+            $countyKey = "{$county}, {$st}";
+            if (! isset($countyBuckets[$countyKey])) {
+                $countyBuckets[$countyKey] = [
+                    'county' => $county,
+                    'state' => $st,
+                    'label' => $countyKey,
+                    'count' => 0,
+                    'passport_alert' => 0,
+                ];
+            }
+            $countyBuckets[$countyKey]['count']++;
+            if ($isExpiredOrSoon) {
+                $countyBuckets[$countyKey]['passport_alert']++;
+            }
+
             // Geography: US City + State
             $city = trim((string) $r->us_city) ?: 'No especificada';
             $stateBuckets[$st]['cities'][$city] = true;
@@ -206,6 +264,18 @@ class AdminReportsController extends Controller
                 'pct' => $total > 0 ? round(($b['count'] / $total) * 100, 1) : 0,
                 'passport_alert' => $b['passport_alert'],
                 'cities_count' => count($b['cities']),
+            ])->values()->all();
+
+        $byUsCounty = collect($countyBuckets)
+            ->sortByDesc('count')
+            ->take(15)
+            ->map(fn ($b) => [
+                'label' => $b['label'],
+                'county' => $b['county'],
+                'state' => $b['state'],
+                'count' => $b['count'],
+                'pct' => $total > 0 ? round(($b['count'] / $total) * 100, 1) : 0,
+                'passport_alert' => $b['passport_alert'],
             ])->values()->all();
 
         $byUsCity = collect($cityBuckets)
@@ -278,13 +348,16 @@ class AdminReportsController extends Controller
             'filter_options' => [
                 'us_regions' => $usRegions,
                 'us_states' => $usStates,
+                'us_counties' => $usCounties,
                 'us_cities' => $usCities,
                 've_states' => $veStates,
+                've_cities' => $veCities,
             ],
             'kpis' => $kpis,
             'storytelling' => $storytelling,
             'charts' => [
                 'by_us_state' => $byUsState,
+                'by_us_county' => $byUsCounty,
                 'by_us_city' => $byUsCity,
                 'by_us_region' => $formatSimple($regionBuckets, 10),
                 'by_migratory_status' => $formatSimple($migratoryBuckets, 6),
@@ -301,6 +374,7 @@ class AdminReportsController extends Controller
                 'full_name' => trim($r->first_names . ' ' . $r->last_names),
                 'age' => $r->age,
                 'us_city' => $r->us_city,
+                'us_county' => $r->us_county,
                 'us_state' => $r->us_state,
                 'us_region' => $r->us_region,
                 've_state' => $r->ve_state,
@@ -380,11 +454,17 @@ class AdminReportsController extends Controller
         if ($v = $request->string('us_state')->trim()->value()) {
             $query->where('us_state', $v);
         }
+        if ($v = $request->string('us_county')->trim()->value()) {
+            $query->where('us_county', $v);
+        }
         if ($v = $request->string('us_city')->trim()->value()) {
             $query->where('us_city', $v);
         }
         if ($v = $request->string('ve_state')->trim()->value()) {
             $query->where('ve_state', $v);
+        }
+        if ($v = $request->string('ve_city')->trim()->value()) {
+            $query->where('ve_city', $v);
         }
         if ($v = $request->string('migratory_status')->trim()->value()) {
             $query->where('migratory_status', $v);

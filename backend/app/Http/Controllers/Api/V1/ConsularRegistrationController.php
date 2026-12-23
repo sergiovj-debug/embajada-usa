@@ -4,6 +4,11 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Models\ConsularRegistration;
+use App\Models\UsCity;
+use App\Models\UsCounty;
+use App\Models\UsState;
+use App\Models\VeCity;
+use App\Models\VeState;
 use Barryvdh\DomPDF\Facade\Pdf;
 use chillerlan\QRCode\QRCode;
 use chillerlan\QRCode\QROptions;
@@ -79,8 +84,12 @@ class ConsularRegistrationController extends Controller
 
             'us_entry_date' => 'required|date',
             'us_state' => 'required|string|max:60',
+            'us_state_id' => 'nullable|integer|exists:us_states,id',
             'us_region' => 'nullable|string|max:120',
+            'us_county' => 'nullable|string|max:120',
+            'us_county_id' => 'nullable|integer|exists:us_counties,id',
             'us_city' => 'required|string|max:120',
+            'us_city_id' => 'nullable|integer|exists:us_cities,id',
             'us_address' => 'required|string|max:350',
             'us_zip_code' => 'required|string|max:20',
             'us_landline' => 'nullable|string|max:40',
@@ -92,7 +101,9 @@ class ConsularRegistrationController extends Controller
             'us_emergency_mobile' => 'required|string|max:40',
 
             've_state' => 'required|string|max:100',
+            've_state_id' => 'nullable|integer|exists:ve_states,id',
             've_city' => 'required|string|max:120',
+            've_city_id' => 'nullable|integer|exists:ve_cities,id',
             've_address' => 'required|string|max:350',
             've_zip_code' => 'nullable|string|max:20',
             've_landline' => 'nullable|string|max:40',
@@ -135,6 +146,54 @@ class ConsularRegistrationController extends Controller
         if ($data['venezuelan_status'] !== 'naturalization') {
             $data['naturalization_date'] = null;
             $data['gaceta_number'] = null;
+        }
+
+        // Canonicalize US State, County, City & Venezuela State, City from normalized geo tables
+        $usState = ! empty($data['us_state_id'])
+            ? UsState::find($data['us_state_id'])
+            : UsState::whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['us_state']))])->first();
+        if ($usState) {
+            $data['us_state_id'] = $usState->id;
+            $data['us_state'] = $usState->name;
+            $data['us_region'] = $usState->region;
+
+            $usCounty = ! empty($data['us_county_id'])
+                ? UsCounty::where('us_state_id', $usState->id)->find($data['us_county_id'])
+                : (! empty($data['us_county'])
+                    ? UsCounty::where('us_state_id', $usState->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['us_county']))])->first()
+                    : null);
+            if ($usCounty) {
+                $data['us_county_id'] = $usCounty->id;
+                $data['us_county'] = $usCounty->name;
+            }
+
+            $usCity = ! empty($data['us_city_id'])
+                ? UsCity::with('county')->where('us_state_id', $usState->id)->find($data['us_city_id'])
+                : UsCity::with('county')->where('us_state_id', $usState->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['us_city']))])->first();
+            if ($usCity) {
+                $data['us_city_id'] = $usCity->id;
+                $data['us_city'] = $usCity->name;
+                if ($usCity->county && empty($data['us_county_id'])) {
+                    $data['us_county_id'] = $usCity->county->id;
+                    $data['us_county'] = $usCity->county->name;
+                }
+            }
+        }
+
+        $veState = ! empty($data['ve_state_id'])
+            ? VeState::find($data['ve_state_id'])
+            : VeState::whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['ve_state']))])->first();
+        if ($veState) {
+            $data['ve_state_id'] = $veState->id;
+            $data['ve_state'] = $veState->name;
+
+            $veCity = ! empty($data['ve_city_id'])
+                ? VeCity::where('ve_state_id', $veState->id)->find($data['ve_city_id'])
+                : VeCity::where('ve_state_id', $veState->id)->whereRaw('LOWER(name) = ?', [mb_strtolower(trim($data['ve_city']))])->first();
+            if ($veCity) {
+                $data['ve_city_id'] = $veCity->id;
+                $data['ve_city'] = $veCity->name;
+            }
         }
 
         $registration = ConsularRegistration::create(array_merge($data, [

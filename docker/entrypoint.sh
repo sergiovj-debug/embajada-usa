@@ -58,6 +58,18 @@ else
         echo "Syncing official Civil Registry procedures and requirements..."
         php artisan db:seed --class=ProcedureSeeder --force
     fi
+
+    # Sync normalized US/VE geographic catalog tables if empty
+    GEO_COUNT=$(php -r '
+        require "vendor/autoload.php";
+        $app = require "bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        echo App\Models\UsState::count();
+    ' 2>/dev/null || echo "0")
+    if [ "$GEO_COUNT" = "0" ]; then
+        echo "Seeding normalized US & Venezuela geographic catalog..."
+        php artisan db:seed --class=GeoCatalogSeeder --force
+    fi
 fi
 
 # Cache configuration, routes, and views for production speed

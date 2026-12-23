@@ -312,6 +312,7 @@ export const AdminRegistrationsPage: React.FC = () => {
                 <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                   <Field label="Fecha de ingreso a EE. UU." value={fmtDate(selected.us_entry_date)} />
                   <Field label="Estado / Región" value={`${selected.us_state}${selected.us_region ? ` (${selected.us_region})` : ''}`} />
+                  <Field label="Condado (County)" value={selected.us_county || '—'} />
                   <Field label="Ciudad / ZIP Code" value={`${selected.us_city}, ${selected.us_zip_code}`} />
                   <Field label="Dirección completa EE. UU." value={selected.us_address} full />
                   <Field label="Tel. Fijo EE. UU." value={selected.us_landline} />

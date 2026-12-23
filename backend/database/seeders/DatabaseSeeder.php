@@ -9,6 +9,7 @@ class DatabaseSeeder extends Seeder
     public function run(): void
     {
         $this->call([
+            GeoCatalogSeeder::class,
             AdminUserSeeder::class,
             SiteSettingSeeder::class,
             LegalBasisSeeder::class,

@@ -62,6 +62,7 @@ interface RcuFormState {
   us_entry_date: string;
   us_state: string;
   us_region: string;
+  us_county: string;
   us_city: string;
   us_address: string;
   us_zip_code: string;
@@ -122,6 +123,7 @@ const INITIAL_FORM: RcuFormState = {
   us_entry_date: '',
   us_state: 'District of Columbia',
   us_region: 'Capital Region (HQ)',
+  us_county: '',
   us_city: '',
   us_address: '',
   us_zip_code: '',
@@ -173,6 +175,52 @@ export const ConsularRegistrationPage: React.FC = () => {
   const [existingSig, setExistingSig] = useState('');
   const [savingSig, setSavingSig] = useState(false);
   const [sigSavedMsg, setSigSavedMsg] = useState<string | null>(null);
+
+  // Normalized Geo Catalogs from PostgreSQL
+  const [usStatesGeo, setUsStatesGeo] = useState<Array<{ id: number; code: string; name: string; region: string }>>([]);
+  const [usCountiesGeo, setUsCountiesGeo] = useState<Array<{ id: number; name: string }>>([]);
+  const [usCitiesGeo, setUsCitiesGeo] = useState<Array<{ id: number; name: string; us_county_id: number | null }>>([]);
+  const [veStatesGeo, setVeStatesGeo] = useState<Array<{ id: number; code: string; name: string }>>([]);
+  const [veCitiesGeo, setVeCitiesGeo] = useState<Array<{ id: number; name: string }>>([]);
+  const [customUsCity, setCustomUsCity] = useState(false);
+  const [customVeCity, setCustomVeCity] = useState(false);
+
+  useEffect(() => {
+    apiRequest<{ data: Array<{ id: number; code: string; name: string; region: string }> }>('/geo/us-states')
+      .then((res) => setUsStatesGeo(res.data || []))
+      .catch(() => {});
+    apiRequest<{ data: Array<{ id: number; code: string; name: string }> }>('/geo/ve-states')
+      .then((res) => setVeStatesGeo(res.data || []))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!form.us_state) return;
+    apiRequest<{ data: Array<{ id: number; name: string }> }>(
+      `/geo/us-counties?state=${encodeURIComponent(form.us_state)}`,
+    )
+      .then((res) => setUsCountiesGeo(res.data || []))
+      .catch(() => setUsCountiesGeo([]));
+  }, [form.us_state]);
+
+  useEffect(() => {
+    if (!form.us_state) return;
+    const countyParam = form.us_county ? `&county=${encodeURIComponent(form.us_county)}` : '';
+    apiRequest<{ data: Array<{ id: number; name: string; us_county_id: number | null }> }>(
+      `/geo/us-cities?state=${encodeURIComponent(form.us_state)}${countyParam}`,
+    )
+      .then((res) => setUsCitiesGeo(res.data || []))
+      .catch(() => setUsCitiesGeo([]));
+  }, [form.us_state, form.us_county]);
+
+  useEffect(() => {
+    if (!form.ve_state) return;
+    apiRequest<{ data: Array<{ id: number; name: string }> }>(
+      `/geo/ve-cities?state=${encodeURIComponent(form.ve_state)}`,
+    )
+      .then((res) => setVeCitiesGeo(res.data || []))
+      .catch(() => setVeCitiesGeo([]));
+  }, [form.ve_state]);
   const [result, setResult] = useState<{
     registration_code: string;
     verification_token: string;
@@ -211,8 +259,19 @@ export const ConsularRegistrationPage: React.FC = () => {
         next.age = calculateAgeFromBirthDate(value);
       }
       if (key === 'us_state' && typeof value === 'string') {
-        const match = US_STATES.find((s) => s.name === value);
+        const match = usStatesGeo.find((s) => s.name === value) || US_STATES.find((s) => s.name === value);
         if (match) next.us_region = match.region;
+        next.us_county = '';
+        next.us_city = '';
+        setCustomUsCity(false);
+      }
+      if (key === 'us_county') {
+        next.us_city = '';
+        setCustomUsCity(false);
+      }
+      if (key === 've_state') {
+        next.ve_city = '';
+        setCustomVeCity(false);
       }
       return next;
     });
@@ -938,20 +997,57 @@ export const ConsularRegistrationPage: React.FC = () => {
                     <div>
                       <label className={labelCls}>{t('Estado / Territorio *', 'State / Territory *')}</label>
                       <select className={inputCls} value={form.us_state} onChange={(e) => setField('us_state', e.target.value)}>
-                        {US_STATES.map((st) => (
+                        {(usStatesGeo.length > 0 ? usStatesGeo : US_STATES).map((st) => (
                           <option key={st.code} value={st.name}>{st.name} ({st.code})</option>
                         ))}
                       </select>
                     </div>
                     <div>
                       <label className={labelCls}>{t('Región (auto)', 'Region (auto)')}</label>
-                      <input className={cn(inputCls, 'bg-slate-100')} value={form.us_region} onChange={(e) => setField('us_region', e.target.value)} />
+                      <input readOnly className={cn(inputCls, 'bg-slate-100 text-slate-600')} value={form.us_region} />
+                    </div>
+                    <div>
+                      <label className={labelCls}>{t('Condado (County) *', 'County *')}</label>
+                      <select className={inputCls} value={form.us_county} onChange={(e) => setField('us_county', e.target.value)}>
+                        <option value="">{t('Seleccione condado...', 'Select county...')}</option>
+                        {usCountiesGeo.map((c) => (
+                          <option key={c.id} value={c.name}>{c.name}</option>
+                        ))}
+                      </select>
                     </div>
                     <div>
                       <label className={labelCls}>{t('Ciudad *', 'City *')}</label>
-                      <input className={inputCls} value={form.us_city} onChange={(e) => setField('us_city', e.target.value)} />
+                      {!customUsCity && usCitiesGeo.length > 0 ? (
+                        <select
+                          className={inputCls}
+                          value={usCitiesGeo.some((c) => c.name === form.us_city) ? form.us_city : ''}
+                          onChange={(e) => {
+                            if (e.target.value === '__OTHER__') {
+                              setCustomUsCity(true);
+                              setField('us_city', '');
+                            } else {
+                              setField('us_city', e.target.value);
+                            }
+                          }}
+                        >
+                          <option value="">{t('Seleccione ciudad...', 'Select city...')}</option>
+                          {usCitiesGeo.map((c) => (
+                            <option key={c.id} value={c.name}>{c.name}</option>
+                          ))}
+                          <option value="__OTHER__">{t('Otra ciudad (escribir manualmente)...', 'Other city (type manually)...')}</option>
+                        </select>
+                      ) : (
+                        <div className="space-y-1">
+                          <input className={inputCls} value={form.us_city} onChange={(e) => setField('us_city', e.target.value)} placeholder={t('Nombre de la ciudad', 'City name')} />
+                          {usCitiesGeo.length > 0 && (
+                            <button type="button" onClick={() => setCustomUsCity(false)} className="text-[11px] font-semibold text-[#0B1B3B] underline cursor-pointer">
+                              {t('Volver a la lista oficial', 'Back to official list')}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
-                    <div className="sm:col-span-2">
+                    <div>
                       <label className={labelCls}>{t('Dirección completa *', 'Street Address *')}</label>
                       <input className={inputCls} value={form.us_address} onChange={(e) => setField('us_address', e.target.value)} />
                     </div>
@@ -1010,14 +1106,42 @@ export const ConsularRegistrationPage: React.FC = () => {
                     <div>
                       <label className={labelCls}>{t('Estado *', 'State *')}</label>
                       <select className={inputCls} value={form.ve_state} onChange={(e) => setField('ve_state', e.target.value)}>
-                        {VENEZUELA_STATES.map((st) => (
+                        {(veStatesGeo.length > 0 ? veStatesGeo.map((s) => s.name) : VENEZUELA_STATES).map((st) => (
                           <option key={st} value={st}>{st}</option>
                         ))}
                       </select>
                     </div>
                     <div>
                       <label className={labelCls}>{t('Ciudad *', 'City *')}</label>
-                      <input className={inputCls} value={form.ve_city} onChange={(e) => setField('ve_city', e.target.value)} />
+                      {!customVeCity && veCitiesGeo.length > 0 ? (
+                        <select
+                          className={inputCls}
+                          value={veCitiesGeo.some((c) => c.name === form.ve_city) ? form.ve_city : ''}
+                          onChange={(e) => {
+                            if (e.target.value === '__OTHER__') {
+                              setCustomVeCity(true);
+                              setField('ve_city', '');
+                            } else {
+                              setField('ve_city', e.target.value);
+                            }
+                          }}
+                        >
+                          <option value="">{t('Seleccione ciudad...', 'Select city...')}</option>
+                          {veCitiesGeo.map((c) => (
+                            <option key={c.id} value={c.name}>{c.name}</option>
+                          ))}
+                          <option value="__OTHER__">{t('Otra ciudad (escribir manualmente)...', 'Other city (type manually)...')}</option>
+                        </select>
+                      ) : (
+                        <div className="space-y-1">
+                          <input className={inputCls} value={form.ve_city} onChange={(e) => setField('ve_city', e.target.value)} placeholder={t('Nombre de la ciudad', 'City name')} />
+                          {veCitiesGeo.length > 0 && (
+                            <button type="button" onClick={() => setCustomVeCity(false)} className="text-[11px] font-semibold text-[#0B1B3B] underline cursor-pointer">
+                              {t('Volver a la lista oficial', 'Back to official list')}
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                     <div className="sm:col-span-2">
                       <label className={labelCls}>{t('Dirección en Venezuela *', 'Address in Venezuela *')}</label>

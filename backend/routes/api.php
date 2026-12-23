@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\CitizenAuthController;
 use App\Http\Controllers\Api\V1\CivilRegistryController;
 use App\Http\Controllers\Api\V1\ConsularRegistrationController;
+use App\Http\Controllers\Api\V1\GeoCatalogController;
 use App\Http\Controllers\Api\V1\PublicCatalogController;
 use App\Http\Controllers\Api\V1\VerificationController;
 use App\Http\Middleware\EnsureAdminRole;
@@ -23,6 +24,13 @@ Route::prefix('v1')->group(function () {
     Route::get('/faqs', [PublicCatalogController::class, 'faqs']);
     Route::get('/legal-bases', [PublicCatalogController::class, 'legalBases']);
     Route::get('/search', [PublicCatalogController::class, 'search']);
+
+    // Normalized Geographic Catalogs (US States/Counties/Cities & VE States/Cities)
+    Route::get('/geo/us-states', [GeoCatalogController::class, 'usStates']);
+    Route::get('/geo/us-counties', [GeoCatalogController::class, 'usCounties']);
+    Route::get('/geo/us-cities', [GeoCatalogController::class, 'usCities']);
+    Route::get('/geo/ve-states', [GeoCatalogController::class, 'veStates']);
+    Route::get('/geo/ve-cities', [GeoCatalogController::class, 'veCities']);
 
     // Citizen Auth & Email OTP Verification
     Route::post('/auth/register', [CitizenAuthController::class, 'register']);
