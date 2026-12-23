@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link, NavLink, Navigate, Outlet, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   Calendar,
   ExternalLink,
   FileText,
@@ -34,6 +35,7 @@ export const AdminLayout: React.FC = () => {
 
   const menu = [
     { to: '/admin', label: 'Panel Principal', icon: LayoutDashboard, end: true },
+    { to: '/admin/reportes', label: 'Inteligencia y Reportes', icon: BarChart3 },
     { to: '/admin/tramites', label: 'Trámites y Módulos', icon: FileText },
     { to: '/admin/registros', label: 'Registros Consulares', icon: UserCheck },
     { to: '/admin/citas', label: 'Citas y Agenda', icon: Calendar },

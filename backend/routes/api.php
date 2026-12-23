@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\V1\Admin\AdminAuthController;
 use App\Http\Controllers\Api\V1\Admin\AdminCmsController;
 use App\Http\Controllers\Api\V1\Admin\AdminOperationsController;
+use App\Http\Controllers\Api\V1\Admin\AdminReportsController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\CitizenAuthController;
 use App\Http\Controllers\Api\V1\CivilRegistryController;
@@ -112,6 +113,10 @@ Route::prefix('v1')->group(function () {
         Route::patch('/registrations/{id}/status', [AdminOperationsController::class, 'updateRegistrationStatus']);
         Route::get('/registrations/{id}/pdf', [AdminOperationsController::class, 'registrationPdf']);
         Route::get('/registrations/{id}/documents/{docId}', [AdminOperationsController::class, 'downloadRegistrationDocument']);
+
+        // Intelligence & Data Storytelling Reports
+        Route::get('/reports/consular-intelligence', [AdminReportsController::class, 'consularIntelligence']);
+        Route::get('/reports/consular-export', [AdminReportsController::class, 'exportCsv']);
 
         // Operations: Appointments, Schedules & Holidays
         Route::get('/appointments', [AdminOperationsController::class, 'listAppointments']);

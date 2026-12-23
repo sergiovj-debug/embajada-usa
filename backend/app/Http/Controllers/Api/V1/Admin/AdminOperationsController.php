@@ -42,9 +42,20 @@ class AdminOperationsController extends Controller
 
     public function showRegistration(int $id): JsonResponse
     {
-        $registration = ConsularRegistration::with('documents')->findOrFail($id);
+        $registration = ConsularRegistration::with(['documents', 'user:id,email,email_verified_at'])->findOrFail($id);
 
-        return response()->json(['data' => $registration]);
+        $photoDataUri = null;
+        if ($registration->photo_path && Storage::disk('local')->exists($registration->photo_path)) {
+            $content = Storage::disk('local')->get($registration->photo_path);
+            $mime = Storage::disk('local')->mimeType($registration->photo_path) ?: 'image/jpeg';
+            $photoDataUri = 'data:' . $mime . ';base64,' . base64_encode($content);
+        }
+
+        $payload = $registration->toArray();
+        $payload['photo_data_uri'] = $photoDataUri;
+        $payload['email_verified'] = $registration->user?->email_verified_at !== null;
+
+        return response()->json(['data' => $payload]);
     }
 
     public function updateRegistrationStatus(Request $request, int $id): JsonResponse

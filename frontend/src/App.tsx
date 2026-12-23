@@ -18,6 +18,7 @@ import { HelpCenterPage } from './pages/HelpCenterPage';
 import { CommunityUsaPage } from './pages/CommunityUsaPage';
 import { AdminLoginPage } from './pages/admin/AdminLoginPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { AdminReportsPage } from './pages/admin/AdminReportsPage';
 import { AdminProceduresPage } from './pages/admin/AdminProceduresPage';
 import { AdminProcedureEditorPage } from './pages/admin/AdminProcedureEditorPage';
 import { AdminRegistrationsPage } from './pages/admin/AdminRegistrationsPage';
@@ -52,6 +53,7 @@ export function App() {
               <Route path="/admin/login" element={<AdminLoginPage />} />
               <Route path="/admin" element={<AdminLayout />}>
                 <Route index element={<AdminDashboardPage />} />
+                <Route path="reportes" element={<AdminReportsPage />} />
                 <Route path="tramites" element={<AdminProceduresPage />} />
                 <Route path="tramites/nuevo" element={<AdminProcedureEditorPage />} />
                 <Route path="tramites/:id" element={<AdminProcedureEditorPage />} />
