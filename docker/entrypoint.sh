@@ -45,6 +45,19 @@ USER_COUNT=$(php -r '
 if [ "$USER_COUNT" = "0" ]; then
     echo "Seeding initial database..."
     php artisan db:seed --force
+else
+    # Sync official Civil Registry procedures/requirements if not yet linked to digital forms
+    NEEDS_PROC_SYNC=$(php -r '
+        require "vendor/autoload.php";
+        $app = require "bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        $p = App\Models\Procedure::where("slug", "acta-consular-nacimiento")->first();
+        echo ($p && $p->internal_route === "/tramites-civiles/nacimiento") ? "0" : "1";
+    ' 2>/dev/null || echo "0")
+    if [ "$NEEDS_PROC_SYNC" = "1" ]; then
+        echo "Syncing official Civil Registry procedures and requirements..."
+        php artisan db:seed --class=ProcedureSeeder --force
+    fi
 fi
 
 # Cache configuration, routes, and views for production speed

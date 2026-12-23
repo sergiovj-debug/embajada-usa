@@ -5,6 +5,7 @@ import type {
   CitizenProfilePayload,
   CitizenRegistrationSummary,
   CitizenUser,
+  CivilRegistryApplicationSummary,
 } from '../types';
 
 export interface CitizenRegisterInput {
@@ -21,6 +22,7 @@ interface CitizenAuthContextValue {
   citizen: CitizenUser | null;
   registration: CitizenRegistrationSummary | null;
   appointments: AppointmentRecord[];
+  civilApplications: CivilRegistryApplicationSummary[];
   loading: boolean;
   devOtpPreview: string | null;
   register: (input: CitizenRegisterInput) => Promise<{ cooldownSeconds: number }>;
@@ -37,6 +39,7 @@ export const CitizenAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
   const [citizen, setCitizen] = useState<CitizenUser | null>(null);
   const [registration, setRegistration] = useState<CitizenRegistrationSummary | null>(null);
   const [appointments, setAppointments] = useState<AppointmentRecord[]>([]);
+  const [civilApplications, setCivilApplications] = useState<CivilRegistryApplicationSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [devOtpPreview, setDevOtpPreview] = useState<string | null>(null);
 
@@ -44,6 +47,7 @@ export const CitizenAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setCitizen(payload.user);
     setRegistration(payload.consular_registration ?? null);
     setAppointments(payload.appointments ?? []);
+    setCivilApplications(payload.civil_registry_applications ?? []);
     if (payload.user.email_verified) {
       setDevOtpPreview(null);
     }
@@ -141,6 +145,7 @@ export const CitizenAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
     setCitizen(null);
     setRegistration(null);
     setAppointments([]);
+    setCivilApplications([]);
     setDevOtpPreview(null);
   };
 
@@ -150,6 +155,7 @@ export const CitizenAuthProvider: React.FC<{ children: React.ReactNode }> = ({ c
         citizen,
         registration,
         appointments,
+        civilApplications,
         loading,
         devOtpPreview,
         register,

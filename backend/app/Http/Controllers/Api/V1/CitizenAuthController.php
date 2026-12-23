@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Mail\CitizenOtpMail;
 use App\Models\Appointment;
+use App\Models\CivilRegistryApplication;
 use App\Models\ConsularRegistration;
 use App\Models\EmailOtp;
 use App\Models\User;
@@ -280,6 +281,11 @@ class CitizenAuthController extends Controller
                 'ics_url' => url("/api/v1/appointments/{$a->confirmation_code}/ics?token={$a->verification_token}"),
             ]);
 
+        $civilApplications = CivilRegistryApplication::where('user_id', $user->id)
+            ->latest('id')
+            ->get()
+            ->map(fn (CivilRegistryApplication $app) => CivilRegistryController::formatApplication($app));
+
         return [
             'user' => $this->formatUser($user),
             'consular_registration' => $reg ? [
@@ -297,6 +303,7 @@ class CitizenAuthController extends Controller
                 'pdf_url' => url("/api/v1/consular-registrations/{$reg->registration_code}/pdf?token={$reg->verification_token}"),
             ] : null,
             'appointments' => $appointments,
+            'civil_registry_applications' => $civilApplications,
         ];
     }
 

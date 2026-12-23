@@ -22,7 +22,7 @@ import { cn, pickLang } from '../lib/utils';
 
 export const CitizenAccountPage: React.FC = () => {
   const { lang, t } = useLanguage();
-  const { citizen, registration, appointments, refreshProfile, logout } = useCitizenAuth();
+  const { citizen, registration, appointments, civilApplications, refreshProfile, logout } = useCitizenAuth();
   const [cancellingCode, setCancellingCode] = useState<string | null>(null);
 
   const handleCancelAppointment = async (code: string) => {
@@ -278,6 +278,84 @@ export const CitizenAccountPage: React.FC = () => {
                             {t('Cancelar', 'Cancel')}
                           </button>
                         </>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Civil Registry Applications Section */}
+          <div className="rounded-3xl bg-white border border-slate-200 shadow-sm p-6 sm:p-7 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h3 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+                <FileCheck2 className="h-5 w-5 text-[#C9A227]" />
+                {t('Mis Planillas de Registro Civil', 'My Civil Registry Forms')}
+              </h3>
+              <div className="flex flex-wrap gap-2 text-xs font-semibold">
+                <Link to="/tramites-civiles/nacimiento" className="text-[#0B1B3B] hover:text-[#C9A227] underline">
+                  + {t('Nacimiento', 'Birth')}
+                </Link>
+                <Link to="/tramites-civiles/matrimonio" className="text-[#0B1B3B] hover:text-[#C9A227] underline">
+                  + {t('Matrimonio', 'Marriage')}
+                </Link>
+                <Link to="/tramites-civiles/defuncion" className="text-[#0B1B3B] hover:text-[#C9A227] underline">
+                  + {t('Defunción', 'Death')}
+                </Link>
+              </div>
+            </div>
+
+            {civilApplications.length === 0 ? (
+              <p className="text-sm text-slate-500 py-2">
+                {t(
+                  'Aún no ha llenado planillas de Registro de Nacimiento, Matrimonio o Defunción.',
+                  'You have not submitted any Birth, Marriage, or Death registration forms yet.',
+                )}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {civilApplications.map((app) => (
+                  <div
+                    key={app.id}
+                    className="rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  >
+                    <div className="space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono-code text-xs font-bold text-[#0B1B3B] bg-slate-100 px-2.5 py-0.5 rounded-md">
+                          {app.application_code}
+                        </span>
+                        <span className="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold uppercase">
+                          {app.type === 'birth'
+                            ? t('Nacimiento', 'Birth')
+                            : app.type === 'marriage'
+                              ? t('Matrimonio', 'Marriage')
+                              : t('Defunción', 'Death')}
+                        </span>
+                      </div>
+                      <p className="font-semibold text-slate-900 text-sm">{app.subject_name}</p>
+                      <p className="text-xs text-slate-500">{app.submitted_at}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      <a
+                        href={app.pdf_url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[#0B1B3B] text-white text-xs font-semibold hover:bg-[#132C60]"
+                      >
+                        <Download className="h-3.5 w-3.5 text-[#E5C65C]" />
+                        {t('Planilla PDF', 'Form PDF')}
+                      </a>
+                      {app.ine_pdf_url && (
+                        <a
+                          href={app.ine_pdf_url}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-slate-300 text-slate-800 text-xs font-semibold hover:bg-slate-50"
+                        >
+                          <Download className="h-3.5 w-3.5 text-[#C9A227]" />
+                          {t('Formulario INE PDF', 'INE Form PDF')}
+                        </a>
                       )}
                     </div>
                   </div>

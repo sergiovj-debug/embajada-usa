@@ -252,8 +252,21 @@ export interface CitizenRegistrationSummary {
   pdf_url: string;
 }
 
+export interface CivilRegistryApplicationSummary {
+  id: number;
+  type: 'birth' | 'marriage' | 'death';
+  application_code: string;
+  verification_token: string;
+  status: string;
+  subject_name: string;
+  submitted_at: string;
+  pdf_url: string;
+  ine_pdf_url: string | null;
+}
+
 export interface CitizenProfilePayload {
   user: CitizenUser;
   consular_registration: CitizenRegistrationSummary | null;
   appointments: AppointmentRecord[];
+  civil_registry_applications?: CivilRegistryApplicationSummary[];
 }

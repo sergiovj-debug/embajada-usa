@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\Admin\AdminCmsController;
 use App\Http\Controllers\Api\V1\Admin\AdminOperationsController;
 use App\Http\Controllers\Api\V1\AppointmentController;
 use App\Http\Controllers\Api\V1\CitizenAuthController;
+use App\Http\Controllers\Api\V1\CivilRegistryController;
 use App\Http\Controllers\Api\V1\ConsularRegistrationController;
 use App\Http\Controllers\Api\V1\PublicCatalogController;
 use App\Http\Middleware\EnsureAdminRole;
@@ -32,11 +33,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/auth/otp/resend', [CitizenAuthController::class, 'resendOtp']);
 
         Route::get('/consular-registrations/mine', [ConsularRegistrationController::class, 'mine']);
+        Route::get('/civil-registry', [CivilRegistryController::class, 'index']);
     });
 
     // Verified citizen-only writes & personal resources
     Route::middleware(['auth:sanctum', EnsureVerifiedCitizen::class])->group(function () {
         Route::post('/consular-registrations', [ConsularRegistrationController::class, 'store']);
+        Route::post('/civil-registry', [CivilRegistryController::class, 'store']);
 
         Route::get('/citizen/appointments', [AppointmentController::class, 'myAppointments']);
         Route::post('/appointments', [AppointmentController::class, 'store']);
@@ -47,6 +50,7 @@ Route::prefix('v1')->group(function () {
     // Public read/verification endpoints
     Route::get('/consular-registrations/verify/{code}', [ConsularRegistrationController::class, 'verify']);
     Route::get('/consular-registrations/{code}/pdf', [ConsularRegistrationController::class, 'pdf']);
+    Route::get('/civil-registry/{code}/pdf', [CivilRegistryController::class, 'pdf']);
     Route::get('/appointments/availability', [AppointmentController::class, 'availability']);
     Route::get('/appointments/{code}/ics', [AppointmentController::class, 'ics']);
 
