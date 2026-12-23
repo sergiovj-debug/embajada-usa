@@ -76,9 +76,18 @@ class AdminReportsController extends Controller
         }
         $veCities = $veCitiesQuery->pluck('name')->unique()->values();
 
-        // Filtered collection
+        // Filtered lightweight projection (fast on 10,000+ rows; avoids loading signature_data/blobs)
         $records = $this->applyFilters(ConsularRegistration::query(), $request)
-            ->latest('id')
+            ->toBase()
+            ->select([
+                'id', 'registration_code', 'first_names', 'last_names', 'status',
+                'age', 'is_minor', 'is_ivss_pensioner', 'has_children',
+                'daughters_count', 'sons_count', 'migratory_status',
+                'venezuelan_status', 'academic_level', 'profession',
+                'passport_expiry_date', 'us_entry_date', 'us_state',
+                'us_county', 'us_city', 'us_region', 've_state', 'registered_at',
+            ])
+            ->orderByDesc('id')
             ->get();
 
         $total = $records->count();
@@ -166,11 +175,12 @@ class AdminReportsController extends Controller
 
             // Passport health
             $isExpiredOrSoon = false;
-            if ($r->passport_expiry_date) {
-                if ($r->passport_expiry_date->lt($today)) {
+            if (! empty($r->passport_expiry_date)) {
+                $expDate = Carbon::parse($r->passport_expiry_date);
+                if ($expDate->lt($today)) {
                     $passportsExpired++;
                     $isExpiredOrSoon = true;
-                } elseif ($r->passport_expiry_date->lte($sixMonths)) {
+                } elseif ($expDate->lte($sixMonths)) {
                     $passportsExpiring++;
                     $isExpiredOrSoon = true;
                 } else {
@@ -179,11 +189,12 @@ class AdminReportsController extends Controller
             }
 
             // Years in U.S. & Entry year
-            if ($r->us_entry_date) {
-                $yrs = max(0, $r->us_entry_date->diffInDays($today) / 365.25);
+            if (! empty($r->us_entry_date)) {
+                $entryDate = Carbon::parse($r->us_entry_date);
+                $yrs = max(0, $entryDate->diffInDays($today) / 365.25);
                 $yearsInUsSum += $yrs;
                 $yearsInUsSamples++;
-                $entryYear = (string) $r->us_entry_date->format('Y');
+                $entryYear = (string) $entryDate->format('Y');
                 $entryYearBuckets[$entryYear] = ($entryYearBuckets[$entryYear] ?? 0) + 1;
             }
 
@@ -368,11 +379,11 @@ class AdminReportsController extends Controller
                 'by_ve_state' => $formatSimple($veStateBuckets, 10),
                 'by_entry_year' => $byEntryYear,
             ],
-            'records_preview' => $records->take(50)->map(fn (ConsularRegistration $r) => [
+            'records_preview' => $records->take(50)->map(fn ($r) => [
                 'id' => $r->id,
                 'registration_code' => $r->registration_code,
                 'full_name' => trim($r->first_names . ' ' . $r->last_names),
-                'age' => $r->age,
+                'age' => (int) $r->age,
                 'us_city' => $r->us_city,
                 'us_county' => $r->us_county,
                 'us_state' => $r->us_state,
@@ -380,23 +391,22 @@ class AdminReportsController extends Controller
                 've_state' => $r->ve_state,
                 'migratory_status' => self::MIGRATORY_LABELS[$r->migratory_status] ?? $r->migratory_status,
                 'profession' => $r->profession,
-                'passport_expiry_date' => $r->passport_expiry_date?->toDateString(),
-                'is_ivss_pensioner' => $r->is_ivss_pensioner,
+                'passport_expiry_date' => $r->passport_expiry_date ? substr((string) $r->passport_expiry_date, 0, 10) : null,
+                'is_ivss_pensioner' => (bool) $r->is_ivss_pensioner,
                 'status' => $r->status,
-                'registered_at' => $r->registered_at?->toDateString(),
+                'registered_at' => $r->registered_at ? substr((string) $r->registered_at, 0, 10) : null,
             ])->values(),
         ]);
     }
 
     public function exportCsv(Request $request): StreamedResponse
     {
-        $records = $this->applyFilters(ConsularRegistration::query(), $request)
-            ->latest('id')
-            ->get();
+        $query = $this->applyFilters(ConsularRegistration::query(), $request)
+            ->latest('id');
 
         $filename = 'reporte-consular-rcu-' . now('America/New_York')->format('Y-m-d_His') . '.csv';
 
-        return response()->streamDownload(function () use ($records) {
+        return response()->streamDownload(function () use ($query) {
             $out = fopen('php://output', 'w');
             // UTF-8 BOM for clean Excel Spanish accents
             fwrite($out, "\xEF\xBB\xBF");
@@ -406,10 +416,10 @@ class AdminReportsController extends Controller
                 'Pasaporte', 'Pais Emisor', 'Vencimiento Pasaporte', 'Pensionado IVSS',
                 'Condicion VE', 'Estatus Migratorio', 'Nivel Academico', 'Profesion',
                 'Ocupacion', 'Hijos', 'Ingreso EE.UU.', 'Region EE.UU.', 'Estado EE.UU.',
-                'Ciudad EE.UU.', 'ZIP EE.UU.', 'Estado VE', 'Ciudad VE',
+                'Condado EE.UU.', 'Ciudad EE.UU.', 'ZIP EE.UU.', 'Estado VE', 'Ciudad VE',
             ]);
 
-            foreach ($records as $r) {
+            foreach ($query->cursor() as $r) {
                 fputcsv($out, [
                     $r->registration_code,
                     $r->status,
@@ -434,6 +444,7 @@ class AdminReportsController extends Controller
                     $r->us_entry_date?->toDateString(),
                     $r->us_region,
                     $r->us_state,
+                    $r->us_county,
                     $r->us_city,
                     $r->us_zip_code,
                     $r->ve_state,

@@ -70,6 +70,18 @@ else
         echo "Seeding normalized US & Venezuela geographic catalog..."
         php artisan db:seed --class=GeoCatalogSeeder --force
     fi
+
+    # Seed 10,000 realistic diaspora demo records if below 1,000 (for executive demo)
+    RCU_COUNT=$(php -r '
+        require "vendor/autoload.php";
+        $app = require "bootstrap/app.php";
+        $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+        echo App\Models\ConsularRegistration::count();
+    ' 2>/dev/null || echo "0")
+    if [ "$RCU_COUNT" -lt 1000 ]; then
+        echo "Seeding 10,000 realistic diaspora demo records..."
+        php artisan db:seed --class=DemoDiasporaSeeder --force
+    fi
 fi
 
 # Cache configuration, routes, and views for production speed
