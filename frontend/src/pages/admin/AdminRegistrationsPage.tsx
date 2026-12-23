@@ -14,7 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiRequest, downloadAuthenticatedBlob } from '../../lib/api';
-import { cn } from '../../lib/utils';
+import { cn, formatStatusLabel } from '../../lib/utils';
 
 const MIGRATORY_LABELS: Record<string, string> = {
   tourist: 'Turista / Visitante',
@@ -150,8 +150,8 @@ export const AdminRegistrationsPage: React.FC = () => {
                   </td>
                   <td className="px-4 py-3 text-xs text-slate-600">{r.us_city}, {r.us_state}</td>
                   <td className="px-4 py-3">
-                    <span className={cn('px-2 py-0.5 rounded-full text-[11px] font-bold uppercase', r.status === 'verified' ? 'bg-emerald-100 text-emerald-800' : r.status === 'needs_correction' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800')}>
-                      {r.status}
+                    <span className={cn('px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase', r.status === 'verified' ? 'bg-emerald-100 text-emerald-800' : r.status === 'needs_correction' ? 'bg-rose-100 text-rose-800' : r.status === 'archived' ? 'bg-slate-200 text-slate-700' : 'bg-amber-100 text-amber-800')}>
+                      {formatStatusLabel(r.status)}
                     </span>
                   </td>
                   <td className="px-5 py-3 text-right space-x-2">

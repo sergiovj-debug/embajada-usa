@@ -311,7 +311,10 @@
         <tr>
             <td style="width: 32%; vertical-align: bottom; padding-bottom: 10px;">
                 <span class="label">Fecha:</span> {{ $registration->registered_at?->format('d / m / Y') }}<br>
-                <span style="font-size: 7.5px; color: #64748B;">Estatus: {{ strtoupper($registration->status) }}</span>
+                @php
+                    $statusEs = ['pending' => 'PENDIENTE', 'verified' => 'VERIFICADO', 'needs_correction' => 'REQUIERE CORRECCIÓN', 'archived' => 'ARCHIVADO'][$registration->status] ?? strtoupper($registration->status);
+                @endphp
+                <span style="font-size: 7.5px; color: #64748B;">Estatus: {{ $statusEs }}</span>
             </td>
             <td style="width: 42%; vertical-align: bottom; text-align: center; padding: 0 18px 8px 18px;">
                 <div class="signature-box">

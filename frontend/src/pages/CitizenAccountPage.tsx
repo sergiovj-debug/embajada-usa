@@ -18,7 +18,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useCitizenAuth } from '../contexts/CitizenAuthContext';
 import { CitizenGate } from '../components/CitizenGate';
 import { apiRequest } from '../lib/api';
-import { cn, pickLang } from '../lib/utils';
+import { cn, formatStatusLabel, pickLang } from '../lib/utils';
 
 export const CitizenAccountPage: React.FC = () => {
   const { lang, t } = useLanguage();
@@ -142,7 +142,7 @@ export const CitizenAccountPage: React.FC = () => {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6 p-5 rounded-2xl bg-slate-50 border border-slate-200">
                 <div className="space-y-1.5">
                   <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-xs font-bold uppercase">
-                    {registration.status}
+                    {formatStatusLabel(registration.status, lang)}
                   </span>
                   <p className="font-mono-code text-2xl font-bold text-[#0B1B3B]">
                     {registration.registration_code}
@@ -243,7 +243,7 @@ export const CitizenAccountPage: React.FC = () => {
                               : 'bg-emerald-100 text-emerald-700',
                           )}
                         >
-                          {appt.status}
+                          {formatStatusLabel(appt.status, lang)}
                         </span>
                       </div>
                       <p className="font-bold text-slate-900 text-sm sm:text-base">

@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { Edit3, ExternalLink, Loader2, Plus, Search, Trash2 } from 'lucide-react';
 import { apiRequest } from '../../lib/api';
 import { useBootstrap } from '../../contexts/BootstrapContext';
-import { cn } from '../../lib/utils';
+import { cn, formatStatusLabel } from '../../lib/utils';
 import type { Procedure } from '../../types';
 
 export const AdminProceduresPage: React.FC = () => {
@@ -116,7 +116,7 @@ export const AdminProceduresPage: React.FC = () => {
                                 : 'bg-rose-100 text-rose-800',
                         )}
                       >
-                        {proc.status}
+                        {formatStatusLabel(proc.status)}
                       </span>
                     </td>
                     <td className="px-4 py-3.5 text-xs font-semibold text-slate-700">

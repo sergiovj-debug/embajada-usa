@@ -61,3 +61,31 @@ export function calculateAgeFromBirthDate(birthDateStr: string): number {
   }
   return Math.max(0, age);
 }
+
+const STATUS_LABELS: Record<string, { es: string; en: string }> = {
+  pending: { es: 'Pendiente', en: 'Pending' },
+  verified: { es: 'Verificado', en: 'Verified' },
+  needs_correction: { es: 'Requiere corrección', en: 'Needs Correction' },
+  archived: { es: 'Archivado', en: 'Archived' },
+  rejected: { es: 'Rechazado', en: 'Rejected' },
+  in_review: { es: 'En revisión', en: 'In Review' },
+  approved: { es: 'Aprobado', en: 'Approved' },
+  confirmed: { es: 'Confirmada', en: 'Confirmed' },
+  checked_in: { es: 'En atención', en: 'Checked In' },
+  completed: { es: 'Completada', en: 'Completed' },
+  attended: { es: 'Atendida', en: 'Attended' },
+  cancelled: { es: 'Cancelada', en: 'Cancelled' },
+  no_show: { es: 'No asistió', en: 'No Show' },
+  rescheduled: { es: 'Reprogramada', en: 'Rescheduled' },
+  available: { es: 'Disponible', en: 'Available' },
+  external_online: { es: 'Portal externo', en: 'External Portal' },
+  coming_soon: { es: 'Próximamente', en: 'Coming Soon' },
+  suspended: { es: 'Suspendido', en: 'Suspended' },
+};
+
+export function formatStatusLabel(status: string | null | undefined, lang: Language = 'es'): string {
+  if (!status) return '—';
+  const entry = STATUS_LABELS[status.toLowerCase()];
+  if (entry) return entry[lang];
+  return status.replace(/_/g, ' ');
+}

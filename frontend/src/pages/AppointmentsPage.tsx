@@ -21,7 +21,7 @@ import { useLanguage } from '../contexts/LanguageContext';
 import { useCitizenAuth } from '../contexts/CitizenAuthContext';
 import { CitizenGate } from '../components/CitizenGate';
 import { apiRequest } from '../lib/api';
-import { cn, formatFee, formatTimeInZone, getShortTzName, pickLang } from '../lib/utils';
+import { cn, formatFee, formatStatusLabel, formatTimeInZone, getShortTzName, pickLang } from '../lib/utils';
 import type { AppointmentRecord, AvailabilityDay, Procedure } from '../types';
 
 export const AppointmentsPage: React.FC = () => {
@@ -215,7 +215,7 @@ export const AppointmentsPage: React.FC = () => {
             )}
           >
             {appt.status === 'cancelled' ? <XCircle className="h-3.5 w-3.5" /> : <CheckCircle2 className="h-3.5 w-3.5" />}
-            {appt.status}
+            {formatStatusLabel(appt.status, lang)}
           </span>
           <h2 className="text-2xl sm:text-3xl font-bold">
             {pickLang(appt.procedure, 'title', lang)}
