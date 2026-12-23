@@ -458,13 +458,21 @@ class AdminReportsController extends Controller
             $query->where('us_county', $v);
         }
         if ($v = $request->string('us_city')->trim()->value()) {
-            $query->where('us_city', $v);
+            if ($v === '__OTHER__') {
+                $query->whereNull('us_city_id');
+            } else {
+                $query->where('us_city', $v);
+            }
         }
         if ($v = $request->string('ve_state')->trim()->value()) {
             $query->where('ve_state', $v);
         }
         if ($v = $request->string('ve_city')->trim()->value()) {
-            $query->where('ve_city', $v);
+            if ($v === '__OTHER__') {
+                $query->whereNull('ve_city_id');
+            } else {
+                $query->where('ve_city', $v);
+            }
         }
         if ($v = $request->string('migratory_status')->trim()->value()) {
             $query->where('migratory_status', $v);

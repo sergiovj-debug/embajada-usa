@@ -345,6 +345,7 @@ export const AdminReportsPage: React.FC = () => {
               {data?.filter_options.us_cities.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
+              <option value="__OTHER__">Otra ciudad (no listada en catálogo)</option>
             </select>
           </div>
 
@@ -375,6 +376,7 @@ export const AdminReportsPage: React.FC = () => {
               {data?.filter_options.ve_cities.map((c) => (
                 <option key={c} value={c}>{c}</option>
               ))}
+              <option value="__OTHER__">Otra ciudad VE (no listada en catálogo)</option>
             </select>
           </div>
 
