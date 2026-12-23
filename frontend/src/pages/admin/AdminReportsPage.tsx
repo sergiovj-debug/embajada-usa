@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { apiRequest, downloadAuthenticatedBlob } from '../../lib/api';
 import { cn } from '../../lib/utils';
+import { UsInteractiveMap, type MapStateMetric } from '../../components/UsInteractiveMap';
 
 interface ChartItem {
   label: string;
@@ -71,6 +72,7 @@ interface IntelligencePayload {
     avg_years_in_us: number;
   };
   storytelling: StorytellingCard[];
+  map_states?: MapStateMetric[];
   charts: {
     by_us_state: ChartItem[];
     by_us_county: ChartItem[];
@@ -437,6 +439,15 @@ export const AdminReportsPage: React.FC = () => {
         </div>
       ) : data && k ? (
         <>
+          {/* INTERACTIVE CHOROPLETH MAP OF THE UNITED STATES */}
+          {data.map_states && data.map_states.length > 0 && (
+            <UsInteractiveMap
+              states={data.map_states}
+              selectedState={filters.us_state}
+              onSelectState={(stateName) => setFilter('us_state', stateName)}
+            />
+          )}
+
           {/* 4 Strategic KPI Cards */}
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="bg-white rounded-3xl p-5 border border-slate-200 shadow-sm space-y-1">

@@ -76,6 +76,85 @@ class AdminReportsController extends Controller
         }
         $veCities = $veCitiesQuery->pluck('name')->unique()->values();
 
+        // Build full 52-state map dataset (respecting non-US-geo filters so all states remain clickable even when 1 state is selected)
+        $allUsStatesMeta = UsState::orderBy('name')->get(['id', 'code', 'name', 'region']);
+        $mapRequest = clone $request;
+        $mapRequest->merge(['us_state' => '', 'us_county' => '', 'us_city' => '']);
+        $mapRows = $this->applyFilters(ConsularRegistration::query(), $mapRequest)
+            ->toBase()
+            ->select([
+                'us_state', 'us_county', 'us_city', 'status',
+                'age', 'is_minor', 'is_ivss_pensioner', 'passport_expiry_date',
+            ])
+            ->get();
+
+        $mapTotal = $mapRows->count();
+        $mapBuckets = [];
+        foreach ($allUsStatesMeta as $stMeta) {
+            $mapBuckets[$stMeta->name] = [
+                'code' => $stMeta->code,
+                'name' => $stMeta->name,
+                'region' => $stMeta->region,
+                'count' => 0,
+                'verified_count' => 0,
+                'passport_alert' => 0,
+                'minors_count' => 0,
+                'ivss_count' => 0,
+                'cities' => [],
+                'counties' => [],
+            ];
+        }
+
+        $todayForMap = Carbon::now('America/New_York')->startOfDay();
+        $sixMonthsForMap = $todayForMap->copy()->addMonths(6);
+
+        foreach ($mapRows as $mr) {
+            $stName = trim((string) $mr->us_state);
+            if (! isset($mapBuckets[$stName])) {
+                continue;
+            }
+            $mapBuckets[$stName]['count']++;
+            if ($mr->status === 'verified') {
+                $mapBuckets[$stName]['verified_count']++;
+            }
+            if ((int) $mr->age < 18 || $mr->is_minor) {
+                $mapBuckets[$stName]['minors_count']++;
+            }
+            if ($mr->is_ivss_pensioner) {
+                $mapBuckets[$stName]['ivss_count']++;
+            }
+            if (! empty($mr->passport_expiry_date) && Carbon::parse($mr->passport_expiry_date)->lte($sixMonthsForMap)) {
+                $mapBuckets[$stName]['passport_alert']++;
+            }
+            if ($mr->us_city) {
+                $cName = trim((string) $mr->us_city);
+                $mapBuckets[$stName]['cities'][$cName] = ($mapBuckets[$stName]['cities'][$cName] ?? 0) + 1;
+            }
+            if ($mr->us_county) {
+                $mapBuckets[$stName]['counties'][trim((string) $mr->us_county)] = true;
+            }
+        }
+
+        $mapStates = collect($mapBuckets)->map(function ($b) use ($mapTotal) {
+            arsort($b['cities']);
+            $topCity = array_key_first($b['cities']);
+
+            return [
+                'code' => $b['code'],
+                'name' => $b['name'],
+                'region' => $b['region'],
+                'count' => $b['count'],
+                'pct' => $mapTotal > 0 ? round(($b['count'] / $mapTotal) * 100, 1) : 0,
+                'verified_count' => $b['verified_count'],
+                'passport_alert' => $b['passport_alert'],
+                'minors_count' => $b['minors_count'],
+                'ivss_count' => $b['ivss_count'],
+                'cities_count' => count($b['cities']),
+                'counties_count' => count($b['counties']),
+                'top_city' => $topCity,
+            ];
+        })->values()->all();
+
         // Filtered lightweight projection (fast on 10,000+ rows; avoids loading signature_data/blobs)
         $records = $this->applyFilters(ConsularRegistration::query(), $request)
             ->toBase()
@@ -366,6 +445,7 @@ class AdminReportsController extends Controller
             ],
             'kpis' => $kpis,
             'storytelling' => $storytelling,
+            'map_states' => $mapStates,
             'charts' => [
                 'by_us_state' => $byUsState,
                 'by_us_county' => $byUsCounty,
