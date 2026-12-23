@@ -40,6 +40,7 @@ Route::prefix('v1')->group(function () {
     // Verified citizen-only writes & personal resources
     Route::middleware(['auth:sanctum', EnsureVerifiedCitizen::class])->group(function () {
         Route::post('/consular-registrations', [ConsularRegistrationController::class, 'store']);
+        Route::patch('/consular-registrations/mine/signature', [ConsularRegistrationController::class, 'updateSignature']);
         Route::post('/civil-registry', [CivilRegistryController::class, 'store']);
 
         Route::get('/citizen/appointments', [AppointmentController::class, 'myAppointments']);

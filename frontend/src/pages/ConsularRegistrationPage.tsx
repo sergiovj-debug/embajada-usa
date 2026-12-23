@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '../contexts/LanguageContext';
 import { useCitizenAuth } from '../contexts/CitizenAuthContext';
-import { API_BASE_URL, ApiError, getCitizenToken } from '../lib/api';
+import { API_BASE_URL, ApiError, apiRequest, getCitizenToken } from '../lib/api';
 import { US_STATES, VENEZUELA_STATES } from '../lib/geoData';
 import { calculateAgeFromBirthDate, cn } from '../lib/utils';
 import { SignaturePad } from '../components/SignaturePad';
@@ -170,6 +170,9 @@ export const ConsularRegistrationPage: React.FC = () => {
   const [docs, setDocs] = useState<Record<string, File | null>>({});
   const [stepError, setStepError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [existingSig, setExistingSig] = useState('');
+  const [savingSig, setSavingSig] = useState(false);
+  const [sigSavedMsg, setSigSavedMsg] = useState<string | null>(null);
   const [result, setResult] = useState<{
     registration_code: string;
     verification_token: string;
@@ -344,6 +347,28 @@ export const ConsularRegistrationPage: React.FC = () => {
     }
   };
 
+  const handleSaveExistingSignature = async () => {
+    if (!existingSig) return;
+    setSavingSig(true);
+    setSigSavedMsg(null);
+    try {
+      await apiRequest('/consular-registrations/mine/signature', {
+        method: 'PATCH',
+        auth: 'citizen',
+        body: JSON.stringify({ signature_data: existingSig }),
+      });
+      await refreshProfile();
+      setSigSavedMsg(
+        t(
+          '¡Firma guardada! Vuelve a descargar tu Planilla Oficial PDF para verla incluida.',
+          'Signature saved! Download your Official PDF Form again to see it included.',
+        ),
+      );
+    } finally {
+      setSavingSig(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     for (let s = 1; s <= 5; s++) {
@@ -353,6 +378,16 @@ export const ConsularRegistrationPage: React.FC = () => {
         setStepError(err);
         return;
       }
+    }
+    if (!form.signature_data) {
+      setStep(6);
+      setStepError(
+        t(
+          'Por favor dibuje su firma digital en el recuadro antes de enviar y generar la planilla PDF.',
+          'Please draw your digital signature in the box before submitting and generating the PDF form.',
+        ),
+      );
+      return;
     }
 
     setSubmitting(true);
@@ -478,6 +513,34 @@ export const ConsularRegistrationPage: React.FC = () => {
                 <Calendar className="h-4 w-4" />
                 {t('Agendar Cita Ahora', 'Book Appointment Now')}
               </Link>
+            </div>
+
+            <div className="pt-5 border-t border-slate-200 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-base font-bold text-[#0B1B3B]">
+                  {t('Firma del Solicitante en la Planilla PDF', 'Applicant Signature on Official PDF')}
+                </h2>
+                <span className="text-xs font-semibold text-slate-500">
+                  {registration?.has_signature
+                    ? t('Firma registrada (puede actualizarla)', 'Signature on file (you may update it)')
+                    : t('Falta firma digital — dibújela abajo', 'Signature missing — draw below')}
+                </span>
+              </div>
+              <SignaturePad value={existingSig} onChange={setExistingSig} />
+              {sigSavedMsg && (
+                <p className="text-xs font-semibold text-emerald-700">{sigSavedMsg}</p>
+              )}
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  disabled={!existingSig || savingSig}
+                  onClick={handleSaveExistingSignature}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[#0B1B3B] text-white text-xs font-semibold hover:bg-[#132C60] disabled:opacity-50 transition cursor-pointer"
+                >
+                  {savingSig && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  {t('Guardar Firma en mi Planilla PDF', 'Save Signature to My PDF Form')}
+                </button>
+              </div>
             </div>
           </div>
         </motion.div>
@@ -1073,7 +1136,10 @@ export const ConsularRegistrationPage: React.FC = () => {
                       })}
                   </div>
 
-                  <div className="pt-2">
+                  <div className="pt-4 border-t border-slate-200 space-y-2">
+                    <h3 className="text-base font-bold text-[#0B1B3B]">
+                      {t('Firma del Solicitante * (se imprimirá en su planilla PDF)', 'Applicant Signature * (printed on your PDF form)')}
+                    </h3>
                     <SignaturePad
                       value={form.signature_data}
                       onChange={(val) => setField('signature_data', val)}

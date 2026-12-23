@@ -299,6 +299,7 @@ class CitizenAuthController extends Controller
                 'us_city' => $reg->us_city,
                 'us_state' => $reg->us_state,
                 'documents_count' => $reg->documents_count,
+                'has_signature' => ! empty($reg->signature_data),
                 'admin_notes' => $reg->admin_notes,
                 'pdf_url' => url("/api/v1/consular-registrations/{$reg->registration_code}/pdf?token={$reg->verification_token}"),
             ] : null,

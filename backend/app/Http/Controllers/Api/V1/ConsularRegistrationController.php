@@ -226,9 +226,33 @@ class ConsularRegistrationController extends Controller
                 'us_city' => $reg->us_city,
                 'us_state' => $reg->us_state,
                 'documents_count' => $reg->documents->count(),
+                'has_signature' => ! empty($reg->signature_data),
                 'admin_notes' => $reg->admin_notes,
                 'pdf_url' => url("/api/v1/consular-registrations/{$reg->registration_code}/pdf?token={$reg->verification_token}"),
             ],
+        ]);
+    }
+
+    public function updateSignature(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'signature_data' => 'required|string|starts_with:data:image/',
+        ]);
+
+        $reg = ConsularRegistration::where('user_id', $request->user()->id)
+            ->latest('id')
+            ->first();
+
+        if (! $reg) {
+            return response()->json(['message' => 'No se encontró un Registro Consular asociado a su cuenta.'], 404);
+        }
+
+        $reg->update(['signature_data' => $validated['signature_data']]);
+
+        return response()->json([
+            'message' => 'Firma digital guardada correctamente en su planilla RCU.',
+            'has_signature' => true,
+            'pdf_url' => url("/api/v1/consular-registrations/{$reg->registration_code}/pdf?token={$reg->verification_token}"),
         ]);
     }
 

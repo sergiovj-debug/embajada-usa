@@ -248,6 +248,7 @@ export interface CitizenRegistrationSummary {
   us_city: string;
   us_state: string;
   documents_count: number;
+  has_signature?: boolean;
   admin_notes: string | null;
   pdf_url: string;
 }
